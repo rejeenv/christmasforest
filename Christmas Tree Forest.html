@@ -1,0 +1,259 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Christmas Tree Forest</title>
+<meta name="claude:search" content="Demo of a festive memecoin page: a snowy top-down village map where simulated purchases plant Christmas trees labeled with wallet addresses. Walk around like in a 2D MMO, search a wallet, see top trees and a live feed. No real money.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* winter night: light garland, big title, stats, wide map, three cards */
+:root{color-scheme:dark;--night:#0a1330;--panel:#132450;--line:#33497f;--snow:#f2f6ff;--muted:#adbde0;--gold:#ffd166;--red:#c92f42;--pine:#1f6a47}
+body{background:radial-gradient(1000px 500px at 50% 0,#1d3470,var(--night) 70%) var(--night);color:var(--snow);font:16px/1.5 Nunito,system-ui,sans-serif}
+.w{max-width:1100px;margin:auto;padding-block:0 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.garland{display:flex;justify-content:space-between;overflow:hidden;border-top:2px solid #2c5b45;height:30px}
+.garland i{width:12px;height:18px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;margin-top:4px;flex:none;background:#ff5a6a;box-shadow:0 0 14px 3px currentColor;color:#ff5a6a99;animation:tw 1.8s infinite alternate}
+.garland i:nth-child(4n+2){background:var(--gold);color:#ffd16699;animation-delay:.4s}
+.garland i:nth-child(4n+3){background:#5fe39a;color:#5fe39a99;animation-delay:.8s}
+.garland i:nth-child(4n){background:#6cc6ff;color:#6cc6ff99;animation-delay:1.2s}
+@keyframes tw{to{opacity:.45;box-shadow:0 0 4px 0 currentColor}}
+@media (prefers-reduced-motion:reduce){.garland i{animation:none}}
+header{text-align:center}
+h1{font:700 clamp(40px,9vw,76px)/1.05 'Mountains of Christmas',Georgia,cursive;margin:0;text-shadow:0 4px 0 var(--red),0 0 30px #6cc6ff55;text-wrap:balance}
+h2{font:700 26px/1.2 'Mountains of Christmas',Georgia,cursive;margin:0 0 8px;color:var(--gold)}
+p{margin:6px 0;color:var(--muted)}
+.demo{display:inline-block;border:1px dashed var(--gold);border-radius:99px;padding:4px 14px;font-size:13px;color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stats div,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-width:0}
+.stats div{text-align:center;font-size:13px;color:var(--muted)}
+.stats b{display:block;font-size:24px;color:var(--snow);font-variant-numeric:tabular-nums}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px 14px;background:var(--panel);color:var(--snow)}
+input{flex:1 1 220px;min-width:0}
+button{background:var(--red);border-color:var(--red);font-weight:800;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.map{border-radius:18px;overflow:hidden;border:5px solid var(--red);outline:2px solid var(--gold)}
+canvas#c{display:block;width:100%;height:min(75vh,640px);touch-action:none;cursor:pointer}
+#msg{text-align:center;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+ol,ul{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+li b{color:var(--gold);white-space:nowrap}
+</style>
+<div class="garland" id="g" aria-hidden="true"></div>
+<div class="w">
+<header>
+<h1>Christmas Tree Forest</h1>
+<p>Every buy plants a tree. The bigger the buy, the brighter your tree.</p>
+<span class="demo">Demo: wallets and buys are made up, no real money</span>
+</header>
+<div class="stats">
+<div><b id="sN">0</b>trees planted</div>
+<div><b id="sV">0</b>SOL in the forest</div>
+<div><b id="sB">0</b>biggest tree (SOL)</div>
+<div><b id="sD">0</b>days to Christmas</div>
+</div>
+<form id="f">
+<input id="q" aria-label="Wallet address" placeholder="Find your tree: paste a wallet address" autocomplete="off" spellcheck="false" required>
+<button>Find my tree</button>
+</form>
+<div class="map"><canvas id="c" tabindex="0" aria-label="Forest map. Click to walk, or use arrow keys or WASD."></canvas></div>
+<p id="msg" role="status">Click or tap the map to walk. Arrows and WASD work too.</p>
+<div class="cards">
+<section class="card"><h2>Biggest trees</h2><ol id="top"></ol></section>
+<section class="card"><h2>Latest buys</h2><ul id="feed"></ul></section>
+<section class="card"><h2>Decorations</h2><ul>
+<li>Any buy<b>a young pine</b></li><li>0.1 SOL<b>baubles</b></li><li>0.5 SOL<b>golden star</b></li><li>1 SOL<b>fairy lights</b></li><li>5 SOL<b>presents</b></li></ul>
+<p>More buys from the same wallet grow the same tree.</p></section>
+</div>
+<p style="text-align:center;font-size:13px">A tree is for fun. It is not a promise of profit.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+$('g').innerHTML='<i></i>'.repeat(34);
+const abc='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+const wallet=()=>'DEMO'+Array.from({length:40},()=>abc[Math.random()*abc.length|0]).join('');
+const short=a=>a.slice(0,8)+'…'+a.slice(-4);
+const trees=new Map([.05,.3,7,.7,2,1.2,.15,3.4,.4].map(v=>[wallet(),v]));
+const c=$('c'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=i=>{const s=Math.sin(i*127.1)*43758.5453;return s-Math.floor(s)};
+const poly=(col,...p)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()};
+const rect=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+const dot=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+const oval=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()};
+const line=(col,w,...p)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()};
+const glow=(a,b,r,rgb,k)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,`rgba(${rgb},${k})`);g.addColorStop(1,`rgba(${rgb},0)`);dot(a,b,r,g)};
+function label(text,a,b,col){x.font='800 12px Nunito,sans-serif';x.textAlign='center';const w=x.measureText(text).width+14;x.fillStyle='rgba(10,19,48,.78)';x.beginPath();x.roundRect?x.roundRect(a-w/2,b-13,w,18,9):x.rect(a-w/2,b-13,w,18);x.fill();x.fillStyle=col;x.fillText(text,a,b)}
+
+/* ---------- village scenery ---------- */
+function cabin(a,b,t,k){
+ oval(a+14,b+4,86,20,'rgba(50,70,130,.25)');
+ rect('#8a5536',a-58,b-58,116,60);for(let i=1;i<5;i++)line('#6e4029',2,a-58,b-58+i*12,a+58,b-58+i*12);
+ rect('#7a3b34',a+26,b-122,18,36);rect('#fff',a+23,b-126,24,8);
+ poly(k?'#a8323f':'#2f6f58',a-74,b-52,a,b-116,a+74,b-52);
+ poly('#fff',a-74,b-52,a,b-116,a+74,b-52,a+60,b-52,a+46,b-62,a+32,b-54,a,b-96,a-30,b-58,a-46,b-62,a-60,b-52);
+ rect('#4b2a1c',a-11,b-34,22,36);dot(a+5,b-16,2,'#ffd166');
+ line('#2e8b57',5,a-9,b-38,a,b-42,a+9,b-38);dot(a,b-41,3,'#e8495a');
+ [-42,24].forEach(o=>{rect('#ffe08a',a+o,b-40,20,18);line('#6e4029',2,a+o+10,b-40,a+o+10,b-22);line('#6e4029',2,a+o,b-31,a+o+20,b-31);rect('#fff',a+o-2,b-22,24,4)});
+ for(let i=0;i<9;i++)dot(a-64+i*16,b-50+(i%2)*4,3,['#ff5a6a','#ffd166','#5fe39a','#6cc6ff'][(i+(still?0:t/400|0))%4]);
+ if(!still)for(let i=0;i<4;i++){const q=(t/2200+i/4)%1;dot(a+35+Math.sin(q*5)*8+q*18,b-130-q*60,5+q*10,`rgba(235,240,255,${.55*(1-q)})`)}
+}
+function snowman(a,b){
+ oval(a+6,b+3,26,9,'rgba(50,70,130,.25)');dot(a,b-15,18,'#fff');dot(a,b-40,13,'#fff');dot(a,b-60,10,'#fff');
+ line('#6b4630',3,a-12,b-42,a-30,b-52);line('#6b4630',3,a+12,b-42,a+30,b-54);
+ rect('#c92f42',a-11,b-52,22,6);rect('#c92f42',a+4,b-50,6,18);
+ rect('#222a44',a-12,b-70,24,4);rect('#222a44',a-8,b-84,16,15);
+ dot(a-4,b-62,1.6,'#222');dot(a+4,b-62,1.6,'#222');poly('#ff8a3d',a,b-60,a+15,b-57,a,b-56);
+ dot(a,b-42,2,'#222');dot(a,b-35,2,'#222');
+}
+function lamp(a,b,t){
+ glow(a,b,70,'255,205,110',.38);rect('#2b3355',a-3,b-62,6,64);oval(a,b+1,9,4,'#2b3355');
+ rect('#ffe9a8',a-8,b-76,16,15);poly('#2b3355',a-11,b-76,a,b-86,a+11,b-76);rect('#2b3355',a-9,b-62,18,3);
+ line('#c92f42',4,a-6,b-52,a,b-48,a+7,b-52);
+}
+function cane(a,b){line('#fff',6,a,b,a,b-22,a+4,b-28,a+11,b-25);x.setLineDash([4,6]);line('#d63a4a',6,a,b,a,b-22,a+4,b-28,a+11,b-25);x.setLineDash([])}
+function gifts(a,b){[[-24,0,22,'#e8495a'],[2,5,17,'#6cc6ff'],[-8,-16,16,'#b57bff']].forEach(([o,p,s,col])=>{rect(col,a+o,b+p-s,s,s);rect('#ffd166',a+o+s/2-2,b+p-s,4,s);line('#ffd166',2,a+o+s/2-5,b+p-s-5,a+o+s/2,b+p-s,a+o+s/2+5,b+p-s-5)})}
+function sleigh(a,b){
+ oval(a,b+6,100,14,'rgba(50,70,130,.22)');
+ line('#ffd166',4,a-6,b+6,a+54,b+6,a+66,b-6);
+ poly('#c92f42',a-4,b-32,a+16,b-14,a+40,b-16,a+54,b-36,a+50,b,a+2,b);
+ gifts(a+30,b-14);
+ [-76,-40].forEach((o,i)=>{const p=a+o,q=b-i*4;line('#6b4630',4,p-9,q,p-7,q-18);line('#6b4630',4,p+9,q,p+7,q-18);oval(p,q-23,16,10,'#9a6a45');dot(p-17,q-36,8,'#9a6a45');
+  line('#e8d3b0',2,p-20,q-42,p-25,q-54,p-31,q-57);line('#e8d3b0',2,p-15,q-43,p-11,q-54,p-5,q-57);dot(p-24,q-34,3,i?'#222':'#ff4d5e')});
+ line('#ffd166',2,a-62,b-28,a-4,b-22);
+}
+function wild(a,b,s){oval(a+6,b+2,20*s,7*s,'rgba(50,70,130,.22)');rect('#5d4030',a-3*s,b-8*s,6*s,9*s);
+ for(let i=0;i<3;i++){const y=b-6*s-i*14*s,w=(22-i*5)*s;poly(['#1d4f46','#245c50','#2c6a5a'][i],a-w,y,a,y-24*s,a+w,y);poly('#e8f1ff',a-w*.42,y-14*s,a,y-24*s,a+w*.42,y-14*s,a,y-16*s)}}
+function rock(a,b){oval(a,b,18,10,'#8793b3');oval(a-3,b-5,13,6,'#fff')}
+function bush(a,b){oval(a,b-6,16,10,'#2c5b45');oval(a-3,b-12,10,5,'#eef4ff');[[-7,-5],[4,-8],[8,-2]].forEach(([p,q])=>dot(a+p,b+q,2.5,'#e8495a'))}
+function fire(a,b,t){
+ glow(a,b-8,150,'255,150,60',.4);for(let i=0;i<9;i++){const g=i*.7;oval(a+Math.cos(g)*24,b+Math.sin(g)*11,7,5,'#6f7896')}
+ line('#6b4630',7,a-14,b+3,a+14,b-5);line('#6b4630',7,a-14,b-5,a+14,b+3);
+ const f=still?0:Math.sin(t/110)*4;poly('#ff7a30',a-12,b-4,a-4,b-22,a,b-34-f,a+6,b-20,a+12,b-4);poly('#ffd166',a-6,b-4,a,b-20-f,a+6,b-4);
+}
+function signpost(a,b){rect('#6b4630',a-3,b-46,6,48);rect('#a8714a',a-52,b-68,104,26);rect('#fff',a-52,b-72,104,6);x.font="700 15px 'Mountains of Christmas',cursive";x.textAlign='center';x.fillStyle='#fff';x.fillText('Tree Village',a,b-50)}
+
+// fixed landmarks: [x, y, draw, keep-clear radius]
+const props=[];
+const add=(a,b,f,r)=>props.push({x:a,y:b,f,r});
+add(0,0,fire,120);add(95,-55,signpost,60);
+add(-470,-250,(a,b,t)=>cabin(a,b,t,1),150);add(500,-230,(a,b,t)=>cabin(a,b,t,0),150);add(430,330,(a,b,t)=>cabin(a,b,t,1),150);
+add(-150,-90,snowman,70);add(620,60,snowman,60);add(-560,90,sleigh,130);add(120,70,gifts,50);
+const pond={x:-390,y:300,rx:180,ry:95};
+[-1,1].forEach(s=>{for(let i=1;i<7;i++){add(s*i*170,-18,lamp,45);add(s*i*170+85,52,cane,20);add(46,s*i*150,lamp,45)}});
+for(let i=0;i<420;i++){const a=(rnd(i)-.5)*2600,b=(rnd(i+900)-.5)*2000,e=Math.hypot(a/900,b/650);
+ if(Math.abs(a)<70||Math.abs(b-17)<60||Math.hypot((a-pond.x)/1.7,b-pond.y)<130||props.some(p=>p.r>100&&Math.hypot(a-p.x,b-p.y)<p.r))continue;
+ if(e>1)add(a,b,(p,q)=>wild(p,q,.9+rnd(i+5)*.8),0);else if(i%7==0)add(a,b,i%2?rock:bush,0)}
+
+// planting spots: spiral out from the fire, skipping landmarks, paths and each other
+const slots=[];
+for(let i=0;slots.length<64&&i<4000;i++){const g=i*2.39996,r=190+11*i**.72*2,a=Math.cos(g)*r*1.25,b=Math.sin(g)*r*.85+30;
+ if(Math.abs(a)<80||Math.abs(b-17)<55||Math.hypot((a-pond.x)/1.6,b-pond.y)<150)continue;
+ if(props.some(p=>p.r&&Math.hypot(a-p.x,b-p.y)<p.r*.9)||slots.some(([p,q])=>Math.hypot((a-p)/1.2,b-q)<145))continue;
+ slots.push([a,b])}
+const pos=i=>slots[i%slots.length];
+for(let i=props.length-1;i>=0;i--)if(!props[i].r&&slots.some(([a,b])=>Math.hypot(a-props[i].x,b-props[i].y)<110))props.splice(i,1);
+
+function tree(cx,cy,v,name,t){
+ const R=Math.min(74,22+18*Math.log10(1+v*20));
+ if(v>=1)glow(cx,cy-R*.6,R*2,'255,220,130',.28);
+ oval(cx+R*.25,cy+4,R*1.05,R*.46,'rgba(40,60,110,.28)');
+ if(name===fresh){x.strokeStyle='#ffd166';x.lineWidth=4;x.beginPath();x.ellipse(cx,cy,R+14,(R+14)*.45,0,0,7);x.stroke()}
+ rect('#6b4630',cx-5,cy-12,10,14);
+ for(let i=0;i<4;i++){const r=R*(1-i*.2),y=cy-R*.3-i*R*.36;
+  const ring=(col,q,dy)=>{const p=[];for(let k=0;k<24;k++){const g=k*Math.PI/12,m=(k%2?r*.8:r)*q;p.push(cx+Math.cos(g)*m,y+dy+Math.sin(g)*m*.6)}poly(col,...p)};
+  ring(['#124530','#175238','#1f6a47','#2a8259'][i],1,0);ring(['#1d6244','#25774f','#31905f','#40a872'][i],.82,-3);
+  for(let k=0;k<3;k++){const g=3.7+k*.9+i*.4;oval(cx+Math.cos(g)*r*.55,y+Math.sin(g)*r*.34,r*.15,r*.07,'#eef6ff')}
+  if(v>=.5)line('#ffd166',2,cx-r*.75,y+r*.12,cx-r*.2,y+r*.4,cx+r*.35,y+r*.28,cx+r*.78,y+r*.05);
+  if(v>=.1)for(let k=0;k<4;k++){const g=.35+k*.8+i*.3,p=cx+Math.cos(g)*r*.72,q=y+Math.sin(g)*r*.43;dot(p,q,3.8,['#e8495a','#ffd166','#6cc6ff'][(k+i)%3]);dot(p-1,q-1,1.1,'#fff')}
+  if(v>=1)for(let k=0;k<5;k++){const g=.15+k*.65;dot(cx+Math.cos(g)*r*.9,y+Math.sin(g)*r*.52,2.2,still||Math.sin(t/300+k+i*2)>0?'#fff6c2':'#a88c3a')}}
+ const top=cy-R*1.5;
+ if(v>=.5){glow(cx,top,26,'255,220,120',.6);const p=[];for(let i=0;i<10;i++){const r=i%2?5:12,g=i*Math.PI/5-Math.PI/2;p.push(cx+Math.cos(g)*r,top+Math.sin(g)*r)}poly('#ffd166',...p)}
+ if(v>=5){gifts(cx-R*.75,cy+8);gifts(cx+R*.85,cy+6)}
+ label(short(name)+' · '+v.toFixed(2)+' SOL',cx,top-20,name===fresh?'#ffd166':'#f2f6ff');
+}
+function player(a,b,t,moving){
+ const s=moving&&!still?Math.sin(t/80)*5:0,h=Math.abs(s)*.5;
+ oval(a,b+2,14,6,'rgba(40,60,110,.35)');rect('#222a44',a-8+s*.5,b-8,6,9);rect('#222a44',a+2-s*.5,b-8,6,9);
+ oval(a,b-18-h,11,13,'#c92f42');rect('#222a44',a-11,b-17-h,22,4);rect('#ffd166',a-3,b-17-h,6,4);
+ dot(a,b-35-h,9,'#f2c9a5');dot(a-3,b-36-h,1.4,'#222');dot(a+3,b-36-h,1.4,'#222');
+ poly('#c92f42',a-10,b-40-h,a+10,b-40-h,a+9,b-57-h);rect('#fff',a-11,b-43-h,22,5);dot(a+10,b-57-h,4,'#fff');
+ label('You',a,b-68-h,'#8ff0a4');
+}
+
+const hero={x:0,y:80,tx:0,ty:80},keys={},steps=[];
+let W=0,H=0,fresh='',last=0,found=0;
+function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function ground(ox,oy,t){
+ x.fillStyle='#c6d6f2';x.fillRect(0,0,W,H);
+ for(let gx=Math.floor(-ox/80)-1;gx*80+ox<W+80;gx++)for(let gy=Math.floor(-oy/80)-1;gy*80+oy<H+80;gy++){
+  const k=gx*31+gy*977,a=gx*80+ox+rnd(k)*60,b=gy*80+oy+rnd(k+1)*60;
+  oval(a,b,20+rnd(k+2)*26,9+rnd(k+3)*10,rnd(k+7)>.5?'#d6e3f9':'#bccdec');
+  if(rnd(k+4)>.7)line('#7d8fb4',1.5,a+25,b+20,a+22,b+13,a+26,b+20,a+27,b+11,a+27,b+20,a+31,b+14);
+  if(!still&&rnd(k+5)>.6&&Math.sin(t/400+k)>.8){line('#fff',1.5,a+40,b+40,a+48,b+40);line('#fff',1.5,a+44,b+36,a+44,b+44)}}
+ // trodden paths and village square
+ [['#aab9da',96],['#b9c6e2',76]].forEach(([col,w])=>{line(col,w,ox-1100,oy+17,ox+1100,oy+17);line(col,w,ox,oy-950,ox,oy+950)});
+ oval(ox,oy+8,130,80,'#aab9da');oval(ox,oy+8,116,70,'#c2cee8');
+ for(let i=0;i<160;i++)oval(ox+(rnd(i+40)-.5)*2200,oy+17+(rnd(i+41)-.5)*56,5,3,'#98a8cc');
+ // frozen pond with a skater
+ const p=pond,a=p.x+ox,b=p.y+oy;oval(a,b,p.rx+14,p.ry+11,'#f4f8ff');oval(a,b,p.rx,p.ry,'#79b8e8');oval(a-20,b-12,p.rx*.7,p.ry*.6,'#93ccf2');
+ line('#d9f1ff',2,a-90,b-20,a-40,b-45,a+10,b-48);line('#d9f1ff',2,a+30,b+40,a+90,b+18);
+ const g=still?1:t/1600,sa=a+Math.cos(g)*110,sb=b+Math.sin(g)*48;
+ oval(sa,sb+2,9,4,'#4f86b8');line('#222a44',2,sa-8,sb,sa+8,sb);oval(sa,sb-12,7,9,'#2f8f63');dot(sa,sb-25,6,'#f2c9a5');rect('#6cc6ff',sa-7,sb-34,14,6);line('#e8495a',4,sa-5,sb-19,sa-18,sb-16+Math.sin(t/200)*3);
+}
+function minimap(){
+ const mx=W-62,my=62,far=900,m=(a,b,r,col)=>{const d=Math.max(1,Math.hypot(a,b)/far);dot(mx+a/d/far*46,my+b/d/far*46,r,col)};
+ dot(mx,my,54,'#ffd166');dot(mx,my,51,'#14275a');
+ line('#41558a',4,mx-46,my,mx+46,my);line('#41558a',4,mx,my-46,mx,my+46);
+ oval(mx+pond.x/far*46,my+pond.y/far*46,9,5,'#79b8e8');
+ props.filter(p=>p.r>140).forEach(p=>rect('#e8495a',mx+p.x/far*46-3,my+p.y/far*46-3,6,6));
+ [...trees].forEach(([n],i)=>m(...pos(i),n===fresh?4:2.5,n===fresh?'#ffd166':'#5fe39a'));
+ m(0,0,3,'#ff8a3d');m(hero.x,hero.y,3.5,'#fff');
+}
+function draw(t){
+ const dt=Math.min(40,t-last);last=t;
+ const dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+ if(dx||dy){hero.tx=hero.x+dx*14;hero.ty=hero.y+dy*14}
+ hero.tx=Math.max(-1000,Math.min(1000,hero.tx));hero.ty=Math.max(-750,Math.min(750,hero.ty));
+ const vx=hero.tx-hero.x,vy=hero.ty-hero.y,d=Math.hypot(vx,vy),step=Math.min(d,dt*.24);
+ if(d>1){hero.x+=vx/d*step;hero.y+=vy/d*step;const l=steps[steps.length-1];if(!l||Math.hypot(l[0]-hero.x,l[1]-hero.y)>18){steps.push([hero.x,hero.y]);if(steps.length>26)steps.shift()}}
+ const ox=W/2-hero.x,oy=H/2-hero.y,seen=(a,b)=>a+ox>-200&&a+ox<W+200&&b+oy>-100&&b+oy<H+220;
+ ground(ox,oy,t);
+ steps.forEach(([a,b],i)=>oval(a+ox+(i%2?5:-5),b+oy,4,3,'#93a5cc'));
+ const things=props.filter(p=>seen(p.x,p.y)).map(p=>({y:p.y,f:()=>p.f(p.x+ox,p.y+oy,t)}));
+ [...trees].forEach(([n,v],i)=>{const[a,b]=pos(i);if(seen(a,b))things.push({y:b,f:()=>tree(a+ox,b+oy,v,n,t)})});
+ things.push({y:hero.y,f:()=>player(hero.x+ox,hero.y+oy,t,d>1)});
+ things.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ const shade=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);shade.addColorStop(0,'rgba(15,25,70,0)');shade.addColorStop(1,'rgba(15,25,70,.45)');rect(shade,0,0,W,H);
+ if(!still)for(let i=0;i<130;i++)dot(rnd(i)*W+Math.sin(t/900+i)*12,(rnd(i+500)*H+t*(.015+rnd(i+9)*.035))%H,1+rnd(i+3)*1.8,'rgba(255,255,255,.9)');
+ minimap();
+ requestAnimationFrame(draw);
+}
+
+function row(list,a,v){const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');s.textContent=short(a);b.textContent=v.toFixed(2)+' SOL';li.append(s,b);list.append(li);return li}
+function board(){
+ $('top').textContent='';[...trees].sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([a,v])=>row($('top'),a,v));
+ const v=[...trees.values()];$('sN').textContent=trees.size;$('sV').textContent=v.reduce((a,b)=>a+b,0).toFixed(1);$('sB').textContent=Math.max(...v).toFixed(2);
+}
+const now=new Date();let xmas=new Date(now.getFullYear(),11,25);if(now>xmas&&now.getDate()!==25)xmas=new Date(now.getFullYear()+1,11,25);
+$('sD').textContent=Math.max(0,Math.ceil((xmas-now)/864e5));
+c.addEventListener('pointerdown',e=>{const r=c.getBoundingClientRect();hero.tx=hero.x+e.clientX-r.left-W/2;hero.ty=hero.y+e.clientY-r.top-H/2;c.focus({preventScroll:true})});
+c.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^(arrow.*|[wasd])$/.test(k)){keys[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);
+c.addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+$('f').addEventListener('submit',e=>{e.preventDefault();
+ const q=$('q').value.trim().replace(/…/g,'').toLowerCase();if(!q)return;
+ const all=[...trees.keys()],hit=all.filter(a=>a.toLowerCase().includes(q)||short(a).replace('…','').toLowerCase()===q);
+ found=Date.now();
+ if(!hit.length){$('msg').textContent='No tree for that address yet. Check that this wallet has bought the coin.';return}
+ fresh=hit[0];const[a,b]=pos(all.indexOf(fresh));hero.x=hero.tx=a;hero.y=hero.ty=b+80;steps.length=0;c.scrollIntoView({block:'nearest'});
+ $('msg').textContent=(hit.length>1?hit.length+' wallets match, showing the first: ':'Found it: ')+short(fresh)+', '+trees.get(fresh).toFixed(2)+' SOL.';});
+// simulated buys; the live version would feed these from the blockchain
+function buy(){
+ const all=[...trees.keys()],a=trees.size>=slots.length||Math.random()<.25?all[Math.random()*all.length|0]:wallet(),v=+(.02+Math.random()**3*3).toFixed(2);
+ trees.set(a,(trees.get(a)||0)+v);board();row($('feed'),a,v);const f=$('feed');f.prepend(f.lastChild);while(f.children.length>5)f.lastChild.remove();
+ if(Date.now()-found>8000)$('msg').textContent='New buy: '+short(a)+' for '+v.toFixed(2)+' SOL';
+}
+setInterval(()=>{if(!document.hidden)buy()},3500);
+addEventListener('resize',size);
+size();board();buy();requestAnimationFrame(draw);
+</script>
+
+</body></html>
