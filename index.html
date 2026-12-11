@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Christmas Tree Forest</title>
 <meta name="claude:search" content="Demo of a festive memecoin page: a snowy top-down village map where simulated purchases plant Christmas trees labeled with wallet addresses. Walk around like in a 2D MMO, search a wallet, see top trees and a live feed. No real money.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -222,7 +221,7 @@ function draw(t){
  things.push({y:hero.y,f:()=>player(hero.x+ox,hero.y+oy,t,d>1)});
  things.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
  const shade=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);shade.addColorStop(0,'rgba(15,25,70,0)');shade.addColorStop(1,'rgba(15,25,70,.45)');rect(shade,0,0,W,H);
- if(!still)for(let i=0;i<130;i++)dot(rnd(i)*W+Math.sin(t/900+i)*12,(rnd(i+500)*H+t*(.015+rnd(i+9)*.035))%H,1+rnd(i+3)*1.8,'rgba(255,255,255,.9)');
+ if(!still){const md=(v,m)=>((v%m)+m)%m;for(let i=0;i<130;i++)dot(md(rnd(i)*W+Math.sin(t/900+i)*12+ox,W),md(rnd(i+500)*H+t*(.015+rnd(i+9)*.035)+oy,H),1+rnd(i+3)*1.8,'rgba(255,255,255,.9)')}
  minimap();
  requestAnimationFrame(draw);
 }
@@ -255,5 +254,3 @@ setInterval(()=>{if(!document.hidden)buy()},3500);
 addEventListener('resize',size);
 size();board();buy();requestAnimationFrame(draw);
 </script>
-
-</body></html>
