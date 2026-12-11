@@ -120,7 +120,6 @@ kbd{font:600 13px var(--px);background:var(--card);border:1px solid var(--line);
 .seg{display:flex;background:rgba(11,45,92,.75);border-radius:12px;padding:4px;backdrop-filter:blur(6px)}
 .seg button{min-height:36px;padding:0 12px;background:none;box-shadow:none;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;color:#0b2d5c}
-.hud .wal{margin-left:auto}
 .msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);background:#0b2d5c;color:#fff;font:500 15px var(--px);padding:10px 14px;border-radius:12px;display:none;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .mm{position:absolute;left:12px;bottom:12px;display:grid;gap:6px}
 #mm{width:140px;height:140px;border-radius:14px;border:3px solid #fff;box-shadow:0 6px 18px rgba(11,45,92,.25);cursor:pointer;image-rendering:pixelated;background:#cfe6fa}
@@ -147,7 +146,7 @@ ol.top button{width:100%;background:none;box-shadow:none;color:var(--ink);font:5
 ol.top button:hover{background:var(--bg);transform:none;box-shadow:none}ol.top em{font:700 14px var(--px);color:var(--mut);font-style:normal;width:2.4em;text-align:left}
 ol.top span{flex:1;text-align:left;font-family:ui-monospace,monospace;font-size:14px}
 @media(max-width:1060px){.board{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
-@media(max-width:560px){#mm{width:96px;height:96px}.hud .wal{margin-left:0}}
+@media(max-width:560px){#mm{width:96px;height:96px}}
 /* editor */
 .ed{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,16,44,.55);backdrop-filter:blur(6px);padding:12px;z-index:5}
 .ed[hidden]{display:none}
@@ -172,19 +171,18 @@ ol.top span{flex:1;text-align:left;font-family:ui-monospace,monospace;font-size:
 </style>
 <section class="game" id="play"><div class="wrap">
   <div class="head rv"><div><h2>The Snowfield</h2><p>Every tree is a real wallet. Walk to yours, press E and make it the prettiest in the forest.</p></div>
-    <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> interact · click to walk there</div></div>
+    <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> interact · <kbd>G</kbd> snowball · click to walk there</div></div>
   <div class="board rv">
     <div class="stage" id="stage" tabindex="0" aria-label="Snowfield game">
       <canvas id="cv"></canvas>
       <div class="hud">
         <form class="search" id="sf"><input id="q" placeholder="Find a wallet" autocomplete="off" spellcheck="false" aria-label="Wallet address"><button>Find</button></form>
         <div class="seg" id="modes"><button data-m="0" aria-pressed="false">Day</button><button data-m="1" aria-pressed="true">Dusk</button><button data-m="2" aria-pressed="false">Night</button></div>
-        <button class="wal" id="wal">Connect wallet</button>
       </div>
       <div class="msg" id="msg"></div>
       <div class="tip" id="tip"></div>
       <div class="mm"><canvas id="mm" width="140" height="140" aria-label="Minimap, click to travel"></canvas><span class="demo" id="demo">Demo forest: sample wallets</span></div>
-      <div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fs" aria-label="Fullscreen"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+      <div class="zoom"><button id="sb" aria-label="Throw snowball" title="Throw snowball (G)"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="#8fc4ee" stroke-width="2"/><circle cx="8" cy="8" r="2.5" fill="#dff1ff"/></svg></button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="fs" aria-label="Fullscreen"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
       <button class="act" id="act"></button>
       <div class="start" id="start"><div class="box">
         <h3>Enter the Snowfield</h3>
@@ -248,7 +246,7 @@ ol.top span{flex:1;text-align:left;font-family:ui-monospace,monospace;font-size:
   <div class="faq" id="faq">
   <h3 class="rv">Questions</h3>
   <details class="card rv"><summary>How often does the forest update?</summary><p>The map reads the current holder list every few minutes. Buy and your tree appears on the next refresh.</p></details>
-  <details class="card rv"><summary>How do I decorate my tree?</summary><p>Connect your wallet, walk up to your tree and press E. Bigger holders get more ornament slots and lights.</p></details>
+  <details class="card rv"><summary>How do I decorate my tree?</summary><p>Open the Snowfield as the demo wallet and press E next to the demo tree. Bigger holders get more ornament slots and lights.</p></details>
   <details class="card rv"><summary>What happens if I sell?</summary><p>Your tree shrinks to the tier your new balance fits. Sell everything and it disappears.</p></details>
   <details class="card rv"><summary>Are liquidity pools on the map?</summary><p>No. Pool and burn addresses are left out, so only real holders get trees.</p></details>
   </div>
@@ -274,13 +272,13 @@ footer .soc{display:flex;gap:18px;margin-left:auto}footer .soc a{font-weight:500
 {
 /* ===== CONFIG: fill in at launch ===== */
 const CONFIG={
-  CA:'',                 // token mint address
-  SUPPLY:1e9,            // total supply
-  DECIMALS:6,            // token decimals (pump.fun = 6)
-  HOLDERS_URL:'',        // JSON: [{"wallet":"...","balance":123}]
-  HELIUS_RPC:'',         // testing only: https://mainnet.helius-rpc.com/?api-key=...
-  EXCLUDE:[],            // LP / burn / dev wallets to hide
-  BUY_URL:'', X_URL:'', TG_URL:'', DEX_URL:'',
+  CA:'93c747s1E1r9NY1jYVBKsibKz45mqAfRc7o7icXnpump',
+  SUPPLY:1e9,
+  DECIMALS:6,
+  HOLDERS_URL:'',
+  HELIUS_RPC:'',
+  EXCLUDE:[],
+  BUY_URL:'', X_URL:'https://x.com/rekodevs', TG_URL:'https://t.me/christmasforest', DEX_URL:'',
   REFRESH_MIN:5
 };
 /* ===================================== */
@@ -367,6 +365,9 @@ const PS=['..ww..........','..wwrrrrr.....','....rrrrrrR...','....rrrrrrrR..','.
 const LFB=[['...rrr..rrr...','...rrr..rrr...','..kkkk..kkkk..'],['...rrr..rrr...','...rrr..kkkk..','..kkkk........'],['...rrr..rrr...','..kkkk..rrr...','........kkkk..']];
 const LS=[['....rrrrr.....','....rrrrr.....','....kkkkkk....'],['...rr...rr....','..rr.....rr...','.kkk.....kkk..'],['....rrrrr.....','....rrrrr.....','....kkkkkk....']];
 const PLS=[[PD,LFB],[PU,LFB],[PS,LS],[PS,LS,1]].map(([b,l,f])=>[0,1,2].map(i=>mapSpr([...b,...l[i]],PC,f)));
+const tw=(m,set)=>m.map((r,y)=>[...r].map((c,x)=>set[y+','+x]??c).join(''));
+const TD={'13,13':'.','14,13':'.','10,13':'r','11,13':'r','12,13':'r','9,13':'s'},TU={'13,0':'.','14,0':'.','10,0':'r','11,0':'r','12,0':'r','9,0':'s'},TS={'14,5':'r','14,6':'r','11,12':'s','12,12':'r'};
+const PLT=[mapSpr([...tw(PD,TD),...LFB[0]],PC),mapSpr([...tw(PU,TU),...LFB[0]],PC),mapSpr([...tw(PS,TS),...LS[0]],PC),mapSpr([...tw(PS,TS),...LS[0]],PC,1)];
 const LAMP=mapSpr(['.www.','.kkk.','kyYyk','kYYYk','.kkk.','..k..','..k..','..k..','..k..','..k..','..k..','..k..','..k..','.kkk.','kkkkk'],{w:'#fff',k:'#2b3a55',y:'#ffd27a',Y:'#fff3c4'});
 const SNOWMAN=mapSpr(['...kkk...','...kkk...','..kkkkk..','..wwwww..','.wwewewb.','.wwwowww.','..wwwww..','..rrrrr..','.wwwwrww.','wwwwkwwww','wwwwwwwww','wwwwkwwww','.wwwwwww.','..wwwww..'],{k:'#1b2a4a',w:'#f7fbff',e:'#1b2a4a',o:'#ff8a3d',r:'#ff4d5e',b:'#c9ddef'});
 
@@ -411,8 +412,8 @@ function layout(list){
   deco=[{k:'mega',x:center,y:center+20,sp:MEGA,seed:3}];
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;deco.push({k:'lamp',x:center+Math.cos(a)*78,y:center+16+Math.sin(a)*60})}
   for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;deco.push({k:'snowman',x:center+Math.cos(a)*102,y:center+18+Math.sin(a)*82})}
-  grid=new Map();const addC=(x,y,r)=>{const key=((y/CELL)|0)*G+((x/CELL)|0);(grid.get(key)||grid.set(key,[]).get(key)).push({x,y,r})};
-  trees.forEach(tr=>addC(tr.x,tr.y,Math.max(2.5,tr.sp.w*.12)));deco.forEach(d=>addC(d.x,d.y,d.k==='mega'?11:d.k==='lamp'?2:4));
+  grid=new Map();const addC=(x,y,r,o)=>{const key=((y/CELL)|0)*G+((x/CELL)|0);(grid.get(key)||grid.set(key,[]).get(key)).push({x,y,r,o})};
+  trees.forEach(tr=>addC(tr.x,tr.y,Math.max(2.5,tr.sp.w*.12),tr));deco.forEach(d=>addC(d.x,d.y,d.k==='mega'?11:d.k==='lamp'?2:4,d));
   ground=makeGround(R);makeMM();
   countUp($('sT'),trees.length);countUp($('sG'),trees.filter(x=>x.t===4).length);countUp($('sL'),trees.filter(x=>x.t>=3).length);
   $('lead').innerHTML=trees.slice().sort((a,b)=>a.rank-b.rank).slice(0,10).map(x=>`<li><button data-w="${esc(x.w)}"><em>#${x.rank}</em><span>${esc(short(x.w))}</span>${fmt(x.b)}</button></li>`).join('');
@@ -453,6 +454,9 @@ function blocked(x,y,ox,oy){const gx=x/CELL|0,gy=y/CELL|0;
 function burst(x,y,n,cols){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*80,vy:-Math.random()*70-10,l:1,c:cols[i%cols.length]})}
 function teleport(x,y){pl.x=x;pl.y=y;pl.vx=pl.vy=0;pl.tg=null;follow=true;cam.x=x;cam.y=y-8;burst(x,y-6,40,['#fff','#7dd3ff','#ffd23f'])}
 
+const balls=[];let lastThrow=0;
+function throwBall(){const now=performance.now();if(now-lastThrow<280||ed.open)return;lastThrow=now;pl.thr=now;const D=[[0,1],[0,-1],[1,0],[-1,0]][pl.dir];balls.push({x:pl.x+D[0]*6,y:pl.y+D[1]*3,h:13,vx:D[0]*155+pl.vx*.5,vy:D[1]*155+pl.vy*.5,vh:42})}
+function hitAt(x,y){const gx=x/CELL|0,gy=y/CELL|0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const a=grid.get((gy+j)*G+gx+i);if(!a)continue;for(const c of a)if((x-c.x)**2+((y-c.y)*1.7)**2<(c.r+3)**2)return c}return null}
 function update(dt,now){
   if(!ed.open){
     let ix=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),iy=(K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0);
@@ -474,6 +478,9 @@ function update(dt,now){
   let bd=1e9,nn=null;for(const o of trees.concat(deco[0]||[])){const d=Math.hypot(o.x-pl.x,(o.y-pl.y)*1.4);if(d<12+o.sp.w*.4&&d<bd){bd=d;nn=o}}
   if(nn!==near){near=nn;const a=$('act');if(!near)a.style.display='none';else{a.style.display='inline-flex';a.textContent=near.k==='mega'?'E · Community tree':near.w===me?'E · Decorate your tree':'E · View this tree'}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy+=110*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*1.1;if(p.l<=0)parts.splice(i,1)}
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.vh-=170*dt;b.h+=b.vh*dt;const c=hitAt(b.x,b.y);
+    if(c||b.h<=0||b.x<10||b.y<10||b.x>WORLD-10||b.y>WORLD-10){burst(b.x,b.y-Math.max(0,b.h),16,['#ffffff','#dff1ff','#bfe6ff']);
+      if(c&&c.o){c.o.shake=1;if(c.o.sp)burst(c.o.x,c.o.y-c.o.sp.h*.6,12,['#ffffff','#f4fbff'])}else foot.push({x:b.x-1,y:b.y,t:now,ice:true});balls.splice(i,1)}}
 }
 function act(){if(!near)return;if(near.k==='mega'){say(`The community tree. ${trees.length} holders have planted around it.`);burst(near.x,near.y-40,30,LC);return}
   if(near.w===me)openEd(near);else select(near)}
@@ -481,7 +488,7 @@ function act(){if(!near)return;if(near.k==='mega'){say(`The community tree. ${tr
 /* drawing */
 const DARK=[0,.38,.7],TINT=['','rgba(46,40,120,','rgba(6,12,46,'];
 let last=performance.now(),frame=0,holes=[],glws=[];
-function drawTreeObj(o,ox,oy,z,ph,lit){const s=o.sp,sx=Math.round(ox+(o.x-s.ax)*z),sy=Math.round(oy+(o.y-s.h)*z),sw=s.w*z,sh=s.h*z;
+function drawTreeObj(o,ox,oy,z,ph,lit){let k0=0;if(o.shake){k0=Math.sin(performance.now()/28)*o.shake*1.6*z;o.shake=Math.max(0,o.shake-.025)}const s=o.sp,sx=Math.round(ox+(o.x-s.ax)*z+k0),sy=Math.round(oy+(o.y-s.h)*z),sw=s.w*z,sh=s.h*z;
   ctx.fillStyle='rgba(70,120,180,.22)';ctx.beginPath();ctx.ellipse(ox+o.x*z,oy+o.y*z,s.w*.34*z,s.w*.1*z+1,0,0,7);ctx.fill();
   if(o===sel){ctx.strokeStyle='#ff4d5e';ctx.lineWidth=3;const p=1+.12*Math.sin(performance.now()/200);ctx.beginPath();ctx.ellipse(ox+o.x*z,oy+o.y*z,s.w*.55*z*p,s.w*.18*z*p+4,0,0,7);ctx.stroke()}
   ctx.drawImage(s.c,sx,sy,sw,sh);
@@ -500,13 +507,14 @@ function draw(now){
   const objs=[];const vis=o=>{const s=o.sp;if(!s)return true;const sx=ox+(o.x-s.ax)*z,sy=oy+(o.y-s.h)*z;return!(sx>W||sy>H||sx+s.w*z<0||sy+s.h*z<0)};
   for(const t of trees)if(vis(t))objs.push(t);for(const d of deco)objs.push(d);objs.push(pl);objs.sort((a,b)=>a.y-b.y);
   for(const o of objs){
-    if(o===pl){const f=pl.mv?[1,0,2,0][(pl.an|0)%4]:0,s=PLS[pl.dir][f],bob=pl.mv&&f?-1:0,x=Math.round(ox+(pl.x-s.width/2)*z),y=Math.round(oy+(pl.y-s.height+bob)*z);
+    if(o===pl){const f=pl.mv?[1,0,2,0][(pl.an|0)%4]:0,thr=performance.now()-(pl.thr||-1e9)<220,s=thr?PLT[pl.dir]:PLS[pl.dir][f],bob=pl.mv&&f?-1:0,x=Math.round(ox+(pl.x-s.width/2)*z),y=Math.round(oy+(pl.y-s.height+bob)*z);
       ctx.fillStyle='rgba(60,100,160,.28)';ctx.beginPath();ctx.ellipse(ox+pl.x*z,oy+pl.y*z,6.5*z,2*z,0,0,7);ctx.fill();ctx.drawImage(s,x,y,s.width*z,s.height*z);
       if(lit){holes.push([ox+pl.x*z,oy+(pl.y-9)*z,44*z]);glws.push([ox+pl.x*z,oy+(pl.y-9)*z,12*z,'#ffd9a0'])}continue}
     if(o.k==='lamp'){const x=Math.round(ox+(o.x-2.5)*z),y=Math.round(oy+(o.y-15)*z);ctx.fillStyle='rgba(70,120,180,.22)';ctx.fillRect(ox+(o.x-3)*z,oy+(o.y-.5)*z,6*z,z);ctx.drawImage(LAMP,x,y,5*z,15*z);if(lit){holes.push([ox+o.x*z,oy+(o.y-12)*z,52*z]);glws.push([ox+o.x*z,oy+(o.y-12)*z,16*z,'#ffd27a'])}continue}
     if(o.k==='snowman'){const x=Math.round(ox+(o.x-4.5)*z),y=Math.round(oy+(o.y-14)*z);ctx.fillStyle='rgba(70,120,180,.22)';ctx.beginPath();ctx.ellipse(ox+o.x*z,oy+o.y*z,5*z,1.6*z,0,0,7);ctx.fill();ctx.drawImage(SNOWMAN,x,y,9*z,14*z);continue}
     drawTreeObj(o,ox,oy,z,ph,lit)}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.c;ctx.fillRect(ox+p.x*z,oy+p.y*z,Math.max(2,z*1.2),Math.max(2,z*1.2))}ctx.globalAlpha=1;
+  for(const b of balls){const x=ox+b.x*z,y=oy+b.y*z,u=Math.max(2,z);ctx.fillStyle='rgba(70,120,180,.3)';ctx.fillRect(x-u*1.5,y-u/2,u*3,u);const by=y-b.h*z;ctx.fillStyle='#5d8fc0';ctx.fillRect(x-u*2,by-u*1.5,u*4,u*3);ctx.fillRect(x-u*1.5,by-u*2,u*3,u*4);ctx.fillStyle='#ffffff';ctx.fillRect(x-u*1.5,by-u*1.5,u*3,u*3);ctx.fillStyle='#cfe6f8';ctx.fillRect(x,by,u*1.5,u*1.5)}
   if(lit){const d=DARK[mode];lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=TINT[mode]+d+')';lx.fillRect(0,0,lc.width,lc.height);
     lx.globalCompositeOperation='destination-out';for(const h of holes)lx.drawImage(GW,(h[0]-h[2])/2,(h[1]-h[2])/2,h[2],h[2]);
     ctx.imageSmoothingEnabled=true;ctx.drawImage(lc,0,0,W,H);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+d*.6;
@@ -553,9 +561,9 @@ $('fs').addEventListener('click',async()=>{activate();if(document.fullscreenElem
   try{if(!stage.requestFullscreen)throw 0;await stage.requestFullscreen({navigationUI:'hide'})}catch{stage.classList.add('full');document.body.style.overflow='hidden'}stage.focus({preventScroll:true})});$('zo').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.4));
 const GK=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'];
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Escape'&&!ed.open&&stage.classList.contains('full'))unfull();if(ed.open){if(e.code==='Escape')closeEd();if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo()}return}
-  if(!active)return;if(GK.includes(e.code)){K[e.code]=true;e.preventDefault()}if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();act()}});
+  if(!active)return;if(GK.includes(e.code)){K[e.code]=true;e.preventDefault()}if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();act()}if(e.code==='KeyG'&&!e.repeat){e.preventDefault();throwBall()}});
 addEventListener('keyup',e=>{K[e.code]=false});addEventListener('blur',()=>{for(const k in K)K[k]=false});
-$('act').addEventListener('click',act);
+$('act').addEventListener('click',act);$('sb').addEventListener('click',()=>{activate();throwBall()});
 mm.addEventListener('click',e=>{activate();const r=mm.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*WORLD,y=(e.clientY-r.top)/r.height*WORLD;let tx=x,ty=y,tries=0;while(blocked(tx,ty,tx+999,ty+999)&&tries++<20){tx+=6;ty+=4}teleport(clamp(tx,14,WORLD-14),clamp(ty,18,WORLD-12))});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
@@ -571,14 +579,11 @@ $('sf').addEventListener('submit',e=>{e.preventDefault();activate();const q=$('q
   let tr=byW.get(q);if(!tr&&q.length>=4){const l=q.toLowerCase();tr=trees.find(x=>x.w.toLowerCase().startsWith(l)||x.w.toLowerCase().endsWith(l))}
   if(tr){select(tr);teleport(tr.x,tr.y+9);say(tr.w===me?'Here is your tree. Press E to decorate it.':'Found it. Walk around or press E to view.')}else say(demo?'No tree for that wallet in the demo forest. Real holders appear at launch.':'No tree yet. Buy some $TREE and it sprouts on the next refresh.')});
 
-function play(w){me=w;activate();$('wal').textContent=short(w);const tr=byW.get(w);showSel();
+function play(w){me=w;activate();const tr=byW.get(w);showSel();
   if(tr){select(tr);teleport(tr.x,tr.y+10);say('Welcome! This is your tree. Press E or the yellow button to decorate it.')}else say('This wallet has no tree yet. Buy some $TREE to plant one.')}
 $('pDemo').addEventListener('click',()=>play(DEMO_W));
 $('pGuest').addEventListener('click',()=>{activate();say('Exploring as a guest. Use WASD or click to walk.')});
 $('heroPlay').addEventListener('click',()=>{$('play').scrollIntoView();play(DEMO_W)});
-$('wal').addEventListener('click',async()=>{const ph=window.phantom?.solana||window.solana;
-  if(ph&&ph.connect){try{const r=await ph.connect();play(r.publicKey.toString())}catch{say('Wallet connection was cancelled.')}}
-  else say('No wallet extension found here. Try the demo wallet instead.')});
 
 /* editor */
 const ec=$('ec'),eg=ec.getContext('2d');const ed={open:false,tr:null,d:null,hist:[],tool:'red',spr:null,k:8,hover:null,down:false,last:null};
